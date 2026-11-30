@@ -1,3 +1,7 @@
+// - entry point for the program
+// - sends input packets to the correct routes
+// - starts background tasks
+
 package main
 
 import (
@@ -8,6 +12,7 @@ import (
 
 	"github.com/gorilla/websocket"
 	"github.com/joho/godotenv"
+	"github.com/shellakajazzy/berry/neuroapi/helpers"
 )
 
 // setup main websocket handler
@@ -31,8 +36,11 @@ func handler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		fmt.Printf("[%s] %s\n", path, msg)
-	}
 
+		if err := helpers.Routes[path](conn, msg); err != nil {
+			fmt.Printf("Error detected. TODO: send error message back to client\n")
+		}
+	}
 }
 
 func main() {
