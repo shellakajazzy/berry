@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 
 	"github.com/gorilla/websocket"
 	"github.com/shellakajazzy/berry/neuroapi/helpers"
@@ -20,6 +21,8 @@ type Message struct {
 }
 
 // maps command names to functions
+// does not have a lock because it is only appended to before the main()
+// function, never through websocket commands that can run concurrently
 var CoreCmds = map[string]func(conn *websocket.Conn, msg Message) error{}
 
 func RegCoreCmd(key string, value func(conn *websocket.Conn, msg Message) error) {
@@ -27,8 +30,10 @@ func RegCoreCmd(key string, value func(conn *websocket.Conn, msg Message) error)
 }
 
 func init() {
-	helpers.RegRoute("/", CoreRoute)
-	RegCoreCmd("/actions/register", CmdActionsRegister)
+	helpers.Routes.Register("/", CoreRoute)
+
+	RegCoreCmd("actions/register", CmdActionsRegister)
+	RegCoreCmd("actions/unregister", CmdActionsUnregister)
 }
 
 // main route handler
@@ -72,25 +77,38 @@ func CmdActionsRegister(conn *websocket.Conn, msg Message) error {
 
 	// register the actions
 	for _, action := range actions {
-		skip := false
-		for _, regdActionPair := range helpers.ActionPairs {
-			// replace action with updated version if it already exists
-			if action.Name == regdActionPair.Action.Name && conn == regdActionPair.Conn {
-				regdActionPair = helpers.ActionPair{
-					Conn:   conn,
-					Action: action,
-				}
-				skip = true
-			}
-		}
-		if skip == true {
-			continue
-		}
+		helpers.ActionPairs.Register(conn, action)
+	}
 
-		helpers.ActionPairs = append(helpers.ActionPairs, helpers.ActionPair{
-			Conn:   conn,
-			Action: action,
-		})
+	return nil
+}
+
+// "actions/unregister": https://github.com/VedalAI/neuro-sdk/blob/main/API/SPECIFICATION.md#unregister-actions
+func CmdActionsUnregister(conn *websocket.Conn, msg Message) error {
+	// get the names
+	namesAny, ok := msg.Data["action_names"]
+	if ok != true {
+		return errors.New("expected field `action_names` in `data`")
+	}
+	arr, ok := namesAny.([]any)
+	if ok != true {
+		return errors.New("expected `action_names` to be an array")
+	}
+	names := make([]string, len(arr))
+	for i, v := range arr {
+		s, ok := v.(string)
+		if ok != true {
+			return fmt.Errorf("`action_names[%d]` is not a string", i)
+		}
+		names[i] = s
+	}
+
+	// unregister the names
+	for _, name := range names {
+		idx := helpers.ActionPairs.InStore(conn, name)
+		if idx >= 0 {
+			helpers.ActionPairs.Unregister(idx)
+		}
 	}
 
 	return nil

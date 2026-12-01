@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"sync"
 
 	"github.com/gorilla/websocket"
 )
@@ -22,7 +23,50 @@ type ActionPair struct {
 	Action Action
 }
 
-var ActionPairs []ActionPair
+type ActionPairStore struct {
+	Mu          sync.RWMutex
+	ActionPairs []ActionPair
+}
+
+func NewActionPairStore() *ActionPairStore {
+	return &ActionPairStore{ActionPairs: []ActionPair{}}
+}
+
+func (aps *ActionPairStore) InStoreUnlocked(conn *websocket.Conn, actName string) int {
+	for i, actPair := range aps.ActionPairs {
+		if actPair.Conn == conn && *actPair.Action.Name == actName {
+			return i
+		}
+	}
+	return -1
+}
+
+func (aps *ActionPairStore) InStore(conn *websocket.Conn, actName string) int {
+	aps.Mu.RLock()
+	defer aps.Mu.RUnlock()
+	return aps.InStoreUnlocked(conn, actName)
+}
+
+func (aps *ActionPairStore) Register(conn *websocket.Conn, act Action) {
+	aps.Mu.Lock()
+	defer aps.Mu.Unlock()
+
+	inStore := aps.InStoreUnlocked(conn, *act.Name)
+	if inStore >= 0 {
+		aps.ActionPairs[inStore].Action = act
+	} else {
+		aps.ActionPairs = append(aps.ActionPairs, ActionPair{Conn: conn, Action: act})
+	}
+}
+
+func (aps *ActionPairStore) Unregister(idx int) {
+	aps.Mu.Lock()
+	defer aps.Mu.Unlock()
+
+	aps.ActionPairs = append(aps.ActionPairs[:idx], aps.ActionPairs[idx+1:]...)
+}
+
+var ActionPairs = NewActionPairStore()
 
 // validate a list of actions, can pass in a single element array
 func ValidateActions(toValidate any) ([]Action, error) {

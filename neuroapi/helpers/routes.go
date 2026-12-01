@@ -1,9 +1,32 @@
 package helpers
 
-import "github.com/gorilla/websocket"
+import (
+	"sync"
 
-var Routes = map[string]func(conn *websocket.Conn, msg []byte) error{}
+	"github.com/gorilla/websocket"
+)
 
-func RegRoute(key string, value func(conn *websocket.Conn, msg []byte) error) {
-	Routes[key] = value
+type RoutesStore struct {
+	Mu     sync.RWMutex
+	Routes map[string]func(conn *websocket.Conn, msg []byte) error
+}
+
+func NewRoutesStore() *RoutesStore {
+	return &RoutesStore{
+		Routes: map[string]func(conn *websocket.Conn, msg []byte) error{},
+	}
+}
+
+var Routes = NewRoutesStore()
+
+func (routesStore *RoutesStore) Register(key string, value func(conn *websocket.Conn, msg []byte) error) {
+	routesStore.Mu.Lock()
+	defer routesStore.Mu.Unlock()
+	routesStore.Routes[key] = value
+}
+
+func (routesStore *RoutesStore) Get(key string) func(conn *websocket.Conn, msg []byte) error {
+	routesStore.Mu.RLock()
+	defer routesStore.Mu.RUnlock()
+	return routesStore.Routes[key]
 }

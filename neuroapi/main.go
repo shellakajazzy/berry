@@ -13,6 +13,7 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/joho/godotenv"
 	"github.com/shellakajazzy/berry/neuroapi/helpers"
+	_ "github.com/shellakajazzy/berry/neuroapi/routes"
 )
 
 // setup main websocket handler
@@ -37,7 +38,7 @@ func handler(w http.ResponseWriter, r *http.Request) {
 		}
 		fmt.Printf("[%s] %s\n", path, msg)
 
-		if err := helpers.Routes[path](conn, msg); err != nil {
+		if err := helpers.Routes.Get(path)(conn, msg); err != nil {
 			fmt.Printf("Error detected. TODO: send error message back to client\n")
 		}
 	}
