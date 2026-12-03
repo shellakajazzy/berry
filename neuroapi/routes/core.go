@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 
 	"github.com/gorilla/websocket"
 	"github.com/shellakajazzy/berry/neuroapi/helpers"
@@ -29,11 +30,25 @@ func RegCoreCmd(key string, value func(conn *websocket.Conn, msg Message) error)
 	CoreCmds[key] = value
 }
 
+// register the route and core commands
 func init() {
 	helpers.Routes.Register("/", CoreRoute)
 
+	RegCoreCmd("startup", CmdStartup)
+	RegCoreCmd("context", CmdContext)
 	RegCoreCmd("actions/register", CmdActionsRegister)
 	RegCoreCmd("actions/unregister", CmdActionsUnregister)
+}
+
+// background task that decides what action to perform given the context state
+func EventsDaemon(running *bool) {
+	for {
+		if *running != true {
+			break
+		}
+
+		// TODO: conditions for choosing an action
+	}
 }
 
 // main route handler
@@ -58,6 +73,46 @@ func CoreRoute(conn *websocket.Conn, msg []byte) error {
 	}
 
 	// return no error
+	return nil
+}
+
+// "startup": https://github.com/VedalAI/neuro-sdk/blob/main/API/SPECIFICATION.md#startup
+func CmdStartup(conn *websocket.Conn, msg Message) error {
+	// pairs a connection with a game
+	helpers.Games.Register(*msg.Game, conn)
+
+	// send ack back to client to complete handshake
+	if err := conn.WriteJSON(map[string]any{
+		"command": "startup",
+		"data": map[string]any{
+			"session": map[string]any{
+				"sessionId":   fmt.Sprintf("%p", conn), // use the pointer as the sessionId
+				"characterId": os.Getenv("CHARACTERID"),
+				"displayName": os.Getenv("DISPLAYNAME"),
+			},
+		},
+	}); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+// "context": https://github.com/VedalAI/neuro-sdk/blob/main/API/SPECIFICATION.md#context
+func CmdContext(conn *websocket.Conn, msg Message) error {
+	// get context information
+	ctxMsg, ok := msg.Data["message"].(string)
+	if ok != true {
+		return errors.New("Requires `message` field in `data` of type string")
+	}
+	silent, ok := msg.Data["silent"].(bool)
+	if ok != true {
+		return errors.New("Requires `silent` field in `data` of type boolean")
+	}
+
+	helpers.Events.Register(ctxMsg)
+	fmt.Println(silent)
+
 	return nil
 }
 

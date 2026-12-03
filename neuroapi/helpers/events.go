@@ -1,0 +1,88 @@
+// save event (context) messages alongside their token length
+// the server will get a certain number of context items within the token
+// budget that will be sent to the LLM
+package helpers
+
+// using https://github.com/qujing226/gotokenizer because for now I am using
+// Qwen3.5 as the main LLM accessed through llama.cpp
+import (
+	"os"
+	"sync"
+
+	tokenizer "github.com/qujing226/gotokenizer"
+)
+
+var Events = NewEventsStore()
+
+type Event struct {
+	Msg      string
+	TokenLen int
+}
+
+type EventsStore struct {
+	Mu        sync.RWMutex
+	Events    []Event
+	Tokenizer tokenizer.Tokenizer
+}
+
+func NewEventsStore() *EventsStore {
+	// create tokenizer so that we can determine the number of events to pass to the LLM
+	tok, err := tokenizer.NewQwenTokenizer(tokenizer.QwenTokenizerConfig{
+		VocabPath:           os.Getenv("QWENVOCABPATH"),
+		MergesPath:          os.Getenv("QWENMERGESPATH"),
+		TokenizerConfigPath: os.Getenv("QWENTOKENIZERCONFIGPATH"),
+	})
+	if err != nil {
+		// worthy of panic, should be run at startup
+		panic(err)
+	}
+
+	return &EventsStore{Events: []Event{}, Tokenizer: tok}
+}
+
+func (eventsStore *EventsStore) Register(eventMsg string) error {
+	// lock the store
+	eventsStore.Mu.Lock()
+	defer eventsStore.Mu.Unlock()
+
+	// get token length of the event message
+	ids, err := eventsStore.Tokenizer.Encode(eventMsg)
+	if err != nil {
+		return err
+	}
+
+	// store the event to the start of the list
+	eventsStore.Events = append([]Event{Event{
+		Msg:      eventMsg,
+		TokenLen: len(ids),
+	}}, eventsStore.Events...)
+
+	// TODO: clear out older events so they don't take up so much memory
+	// will probably do it when i implement storing logs
+
+	return nil
+}
+
+func (eventsStore *EventsStore) BudgetedGet(tokenBudget int) []Event {
+	eventsStore.Mu.RLock()
+	defer eventsStore.Mu.RUnlock()
+
+	// get the number of events alloted within the token budget
+	tokenUsage := 0
+	stopIndex := 0
+	for i, event := range eventsStore.Events {
+		stopIndex = i
+		if tokenUsage+event.TokenLen >= tokenBudget {
+			break
+		}
+
+		tokenUsage += event.TokenLen
+	}
+
+	// copy the events so that we can stop taking up the read lock
+	// shouldn't be enough to overwhelm memory usage and will be garbage
+	// collected anyways I think hopefully
+	newEvents := make([]Event, stopIndex)
+	copy(newEvents, eventsStore.Events[:stopIndex])
+	return newEvents
+}

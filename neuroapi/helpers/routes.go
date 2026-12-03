@@ -1,3 +1,4 @@
+// these handle routes for websocket URLs and pass them to the correct handlers
 package helpers
 
 import (
@@ -6,18 +7,16 @@ import (
 	"github.com/gorilla/websocket"
 )
 
+var Routes = NewRoutesStore()
+
 type RoutesStore struct {
 	Mu     sync.RWMutex
 	Routes map[string]func(conn *websocket.Conn, msg []byte) error
 }
 
 func NewRoutesStore() *RoutesStore {
-	return &RoutesStore{
-		Routes: map[string]func(conn *websocket.Conn, msg []byte) error{},
-	}
+	return &RoutesStore{Routes: map[string]func(conn *websocket.Conn, msg []byte) error{}}
 }
-
-var Routes = NewRoutesStore()
 
 func (routesStore *RoutesStore) Register(key string, value func(conn *websocket.Conn, msg []byte) error) {
 	routesStore.Mu.Lock()

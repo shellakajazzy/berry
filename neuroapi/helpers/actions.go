@@ -11,6 +11,8 @@ import (
 	"github.com/gorilla/websocket"
 )
 
+var ActionPairs = NewActionPairStore()
+
 type Action struct {
 	Name        *string        `json:"name"`
 	Description *string        `json:"description"`
@@ -65,8 +67,6 @@ func (aps *ActionPairStore) Unregister(idx int) {
 
 	aps.ActionPairs = append(aps.ActionPairs[:idx], aps.ActionPairs[idx+1:]...)
 }
-
-var ActionPairs = NewActionPairStore()
 
 // validate a list of actions, can pass in a single element array
 func ValidateActions(toValidate any) ([]Action, error) {
