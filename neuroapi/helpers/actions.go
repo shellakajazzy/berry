@@ -33,7 +33,7 @@ type ActionPairStore struct {
 //                                 METHODS                                   //
 // ========================================================================= //
 
-func (aps *ActionPairStore) InStoreUnlocked(conn *websocket.Conn, actName string) int {
+func (aps *ActionPairStore) unlockedInStore(conn *websocket.Conn, actName string) int {
 	for i, actPair := range aps.ActionPairs {
 		if actPair.Conn == conn && actPair.Action.Name == actName {
 			return i
@@ -45,14 +45,14 @@ func (aps *ActionPairStore) InStoreUnlocked(conn *websocket.Conn, actName string
 func (aps *ActionPairStore) InStore(conn *websocket.Conn, actName string) int {
 	aps.Mu.RLock()
 	defer aps.Mu.RUnlock()
-	return aps.InStoreUnlocked(conn, actName)
+	return aps.unlockedInStore(conn, actName)
 }
 
 func (aps *ActionPairStore) Register(conn *websocket.Conn, act Action) {
 	aps.Mu.Lock()
 	defer aps.Mu.Unlock()
 
-	inStore := aps.InStoreUnlocked(conn, act.Name)
+	inStore := aps.unlockedInStore(conn, act.Name)
 	if inStore >= 0 {
 		aps.ActionPairs[inStore].Action = act
 	} else {

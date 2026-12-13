@@ -22,8 +22,8 @@ type GamesStore struct {
 //                                 METHODS                                   //
 // ========================================================================= //
 
-func (gamesStore *GamesStore) InStoreUnlocked(key string, value *websocket.Conn) bool {
-	for k, v := range gamesStore.Games {
+func (gs *GamesStore) unlockedInStore(key string, value *websocket.Conn) bool {
+	for k, v := range gs.Games {
 		if k != key {
 			continue
 		}
@@ -36,37 +36,37 @@ func (gamesStore *GamesStore) InStoreUnlocked(key string, value *websocket.Conn)
 	return false
 }
 
-func (gamesStore *GamesStore) InStore(key string, value *websocket.Conn) bool {
-	gamesStore.Mu.RLock()
-	defer gamesStore.Mu.RUnlock()
-	return gamesStore.InStoreUnlocked(key, value)
+func (gs *GamesStore) InStore(key string, value *websocket.Conn) bool {
+	gs.Mu.RLock()
+	defer gs.Mu.RUnlock()
+	return gs.unlockedInStore(key, value)
 }
 
-func (gamesStore *GamesStore) Register(key string, value *websocket.Conn) {
-	gamesStore.Mu.Lock()
-	defer gamesStore.Mu.Unlock()
+func (gs *GamesStore) Register(key string, value *websocket.Conn) {
+	gs.Mu.Lock()
+	defer gs.Mu.Unlock()
 
 	// do nothing if the value already exists in the store
-	if gamesStore.InStoreUnlocked(key, value) == true {
+	if gs.unlockedInStore(key, value) == true {
 		return
 	}
 
 	// add the connection with its associated game
-	gamesStore.Games[key] = append(gamesStore.Games[key], value)
+	gs.Games[key] = append(gs.Games[key], value)
 }
 
-func (gamesStore *GamesStore) Unregister(key string, value *websocket.Conn) {
-	gamesStore.Mu.Lock()
-	defer gamesStore.Mu.Unlock()
+func (gs *GamesStore) Unregister(key string, value *websocket.Conn) {
+	gs.Mu.Lock()
+	defer gs.Mu.Unlock()
 
 	// do nothing if the value is not in the store
-	if gamesStore.InStoreUnlocked(key, value) == false {
+	if gs.unlockedInStore(key, value) == false {
 		return
 	}
 
 	// remove the item
 	index := -1
-	for i, conn := range gamesStore.Games[key] {
+	for i, conn := range gs.Games[key] {
 		if value == conn {
 			index = i
 			break
@@ -78,7 +78,7 @@ func (gamesStore *GamesStore) Unregister(key string, value *websocket.Conn) {
 	}
 
 	// remove element at the index
-	gamesStore.Games[key] = append(gamesStore.Games[key][:index], gamesStore.Games[key][index+1:]...)
+	gs.Games[key] = append(gs.Games[key][:index], gs.Games[key][index+1:]...)
 }
 
 // ========================================================================= //

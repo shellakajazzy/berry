@@ -20,16 +20,16 @@ type RoutesStore struct {
 //                                 METHODS                                   //
 // ========================================================================= //
 
-func (routesStore *RoutesStore) Register(key string, value func(conn *websocket.Conn, msg []byte, path string) error) {
-	routesStore.Mu.Lock()
-	defer routesStore.Mu.Unlock()
-	routesStore.Routes[key] = value
+func (rs *RoutesStore) Register(key string, value func(conn *websocket.Conn, msg []byte, path string) error) {
+	rs.Mu.Lock()
+	defer rs.Mu.Unlock()
+	rs.Routes[key] = value
 }
 
-func (routesStore *RoutesStore) Get(key string) func(conn *websocket.Conn, msg []byte, path string) error {
-	routesStore.Mu.RLock()
-	defer routesStore.Mu.RUnlock()
-	return routesStore.Routes[key]
+func (rs *RoutesStore) Get(key string) func(conn *websocket.Conn, msg []byte, path string) error {
+	rs.Mu.RLock()
+	defer rs.Mu.RUnlock()
+	return rs.Routes[key]
 }
 
 // ========================================================================= //

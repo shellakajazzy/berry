@@ -31,22 +31,22 @@ type EventsStore struct {
 //                                 METHODS                                   //
 // ========================================================================= //
 
-func (eventsStore *EventsStore) Register(eventMsg string) error {
+func (es *EventsStore) Register(eventMsg string) error {
 	// lock the store
-	eventsStore.Mu.Lock()
-	defer eventsStore.Mu.Unlock()
+	es.Mu.Lock()
+	defer es.Mu.Unlock()
 
 	// get token length of the event message
-	ids, err := eventsStore.Tokenizer.Encode(eventMsg)
+	ids, err := es.Tokenizer.Encode(eventMsg)
 	if err != nil {
 		return err
 	}
 
 	// store the event to the start of the list
-	eventsStore.Events = append([]Event{Event{
+	es.Events = append([]Event{Event{
 		Msg:      eventMsg,
 		TokenLen: len(ids),
-	}}, eventsStore.Events...)
+	}}, es.Events...)
 
 	// TODO: clear out older events so they don't take up so much memory
 	// will probably do it when i implement storing logs
@@ -54,14 +54,14 @@ func (eventsStore *EventsStore) Register(eventMsg string) error {
 	return nil
 }
 
-func (eventsStore *EventsStore) BudgetedGet(tokenBudget int) []Event {
-	eventsStore.Mu.RLock()
-	defer eventsStore.Mu.RUnlock()
+func (es *EventsStore) BudgetedGet(tokenBudget int) []Event {
+	es.Mu.RLock()
+	defer es.Mu.RUnlock()
 
 	// get the number of events alloted within the token budget
 	tokenUsage := 0
 	stopIndex := 0
-	for i, event := range eventsStore.Events {
+	for i, event := range es.Events {
 		stopIndex = i
 		if tokenUsage+event.TokenLen >= tokenBudget {
 			break
@@ -74,7 +74,7 @@ func (eventsStore *EventsStore) BudgetedGet(tokenBudget int) []Event {
 	// shouldn't be enough to overwhelm memory usage and will be garbage
 	// collected anyways I think hopefully
 	newEvents := make([]Event, stopIndex)
-	copy(newEvents, eventsStore.Events[:stopIndex])
+	copy(newEvents, es.Events[:stopIndex])
 	return newEvents
 }
 

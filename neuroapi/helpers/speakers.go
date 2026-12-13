@@ -1,3 +1,4 @@
+// store for storing speakers for the voice side channels
 package helpers
 
 import "sync"
@@ -22,8 +23,8 @@ type SpeakersStore struct {
 //                                 METHODS                                   //
 // ========================================================================= //
 
-func (speakerStore *SpeakersStore) InStoreUnlocked(speaker Speaker) int {
-	for idx, storeSpeaker := range speakerStore.Speakers {
+func (ss *SpeakersStore) unlockedInStore(speaker Speaker) int {
+	for idx, storeSpeaker := range ss.Speakers {
 		if storeSpeaker.Id != speaker.Id || storeSpeaker.Game != speaker.Game {
 			continue
 		}
@@ -34,22 +35,22 @@ func (speakerStore *SpeakersStore) InStoreUnlocked(speaker Speaker) int {
 	return -1
 }
 
-func (speakerStore *SpeakersStore) InStore(speaker Speaker) int {
-	speakerStore.Mu.RLock()
-	defer speakerStore.Mu.RUnlock()
+func (ss *SpeakersStore) InStore(speaker Speaker) int {
+	ss.Mu.RLock()
+	defer ss.Mu.RUnlock()
 
-	return speakerStore.InStoreUnlocked(speaker)
+	return ss.unlockedInStore(speaker)
 }
 
-func (speakerStore *SpeakersStore) Register(speaker Speaker) {
-	speakerStore.Mu.Lock()
-	defer speakerStore.Mu.Unlock()
+func (ss *SpeakersStore) Register(speaker Speaker) {
+	ss.Mu.Lock()
+	defer ss.Mu.Unlock()
 
-	inSpeakerStore := speakerStore.InStoreUnlocked(speaker)
+	inSpeakerStore := ss.unlockedInStore(speaker)
 	if inSpeakerStore <= -1 {
-		speakerStore.Speakers[inSpeakerStore] = speaker
+		ss.Speakers[inSpeakerStore] = speaker
 	} else {
-		speakerStore.Speakers = append(speakerStore.Speakers, speaker)
+		ss.Speakers = append(ss.Speakers, speaker)
 	}
 }
 
