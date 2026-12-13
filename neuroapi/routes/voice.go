@@ -1,3 +1,5 @@
+// for voice side channels, as specified in:
+// https://github.com/VedalAI/neuro-sdk/blob/main/API/VOICE_CHAT.md
 package routes
 
 import (
@@ -10,9 +12,17 @@ import (
 	"github.com/shellakajazzy/berry/neuroapi/helpers"
 )
 
+// ========================================================================= //
+//                                   INIT                                    //
+// ========================================================================= //
+
 func init() {
 	RegCoreCmd("voice/start", CmdVoiceStart)
 }
+
+// ========================================================================= //
+//                                  ROUTES                                   //
+// ========================================================================= //
 
 // voice route handler
 // should only receive binary payloads
@@ -59,6 +69,10 @@ func VoiceRoute(conn *websocket.Conn, msg []byte, path string) error {
 	return nil
 }
 
+// ========================================================================= //
+//                                 COMMANDS                                  //
+// ========================================================================= //
+
 // "voice/start": https://github.com/VedalAI/neuro-sdk/blob/main/API/VOICE_CHAT.md#handshake
 func CmdVoiceStart(conn *websocket.Conn, msg Message) error {
 	// add the route
@@ -81,8 +95,9 @@ func CmdVoiceStart(conn *websocket.Conn, msg Message) error {
 
 // "voice/speakers/register": https://github.com/VedalAI/neuro-sdk/blob/main/API/VOICE_CHAT.md#registering-speakers
 func CmdVoiceSpeakersRegister(conn *websocket.Conn, msg Message) error {
-	// struct to demarshal the JSON data
+	// check for correct JSON data
 	type VoiceSpeakersRegisterData struct {
+		// struct to demarshal the JSON data
 		Speakers []helpers.Speaker `json:"speakers"`
 	}
 	data, err := json.Marshal(msg.Data)

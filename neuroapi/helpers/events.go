@@ -12,7 +12,9 @@ import (
 	tokenizer "github.com/qujing226/gotokenizer"
 )
 
-var Events = NewEventsStore()
+// ========================================================================= //
+//                                  TYPES                                    //
+// ========================================================================= //
 
 type Event struct {
 	Msg      string
@@ -25,20 +27,9 @@ type EventsStore struct {
 	Tokenizer tokenizer.Tokenizer
 }
 
-func NewEventsStore() *EventsStore {
-	// create tokenizer so that we can determine the number of events to pass to the LLM
-	tok, err := tokenizer.NewQwenTokenizer(tokenizer.QwenTokenizerConfig{
-		VocabPath:           os.Getenv("QWENVOCABPATH"),
-		MergesPath:          os.Getenv("QWENMERGESPATH"),
-		TokenizerConfigPath: os.Getenv("QWENTOKENIZERCONFIGPATH"),
-	})
-	if err != nil {
-		// worthy of panic, should be run at startup
-		panic(err)
-	}
-
-	return &EventsStore{Events: []Event{}, Tokenizer: tok}
-}
+// ========================================================================= //
+//                                 METHODS                                   //
+// ========================================================================= //
 
 func (eventsStore *EventsStore) Register(eventMsg string) error {
 	// lock the store
@@ -86,3 +77,24 @@ func (eventsStore *EventsStore) BudgetedGet(tokenBudget int) []Event {
 	copy(newEvents, eventsStore.Events[:stopIndex])
 	return newEvents
 }
+
+// ========================================================================= //
+//                                 GLOBALS                                   //
+// ========================================================================= //
+
+func NewEventsStore() *EventsStore {
+	// create tokenizer so that we can determine the number of events to pass to the LLM
+	tok, err := tokenizer.NewQwenTokenizer(tokenizer.QwenTokenizerConfig{
+		VocabPath:           os.Getenv("QWENVOCABPATH"),
+		MergesPath:          os.Getenv("QWENMERGESPATH"),
+		TokenizerConfigPath: os.Getenv("QWENTOKENIZERCONFIGPATH"),
+	})
+	if err != nil {
+		// worthy of panic, should be run at startup
+		panic(err)
+	}
+
+	return &EventsStore{Events: []Event{}, Tokenizer: tok}
+}
+
+var Events = NewEventsStore()

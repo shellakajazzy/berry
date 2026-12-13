@@ -3,15 +3,14 @@
 package helpers
 
 import (
-	"bytes"
-	"encoding/json"
-	"errors"
 	"sync"
 
 	"github.com/gorilla/websocket"
 )
 
-var ActionPairs = NewActionPairStore()
+// ========================================================================= //
+//                                  TYPES                                    //
+// ========================================================================= //
 
 type Action struct {
 	Name        string         `json:"name"`
@@ -19,8 +18,8 @@ type Action struct {
 	Schema      map[string]any `json:"schema,omitempty"`
 }
 
-// save actions alongside their associated connection
 type ActionPair struct {
+	// save actions alongside their associated connection
 	Conn   *websocket.Conn
 	Action Action
 }
@@ -30,9 +29,9 @@ type ActionPairStore struct {
 	ActionPairs []ActionPair
 }
 
-func NewActionPairStore() *ActionPairStore {
-	return &ActionPairStore{ActionPairs: []ActionPair{}}
-}
+// ========================================================================= //
+//                                 METHODS                                   //
+// ========================================================================= //
 
 func (aps *ActionPairStore) InStoreUnlocked(conn *websocket.Conn, actName string) int {
 	for i, actPair := range aps.ActionPairs {
@@ -68,43 +67,12 @@ func (aps *ActionPairStore) Unregister(idx int) {
 	aps.ActionPairs = append(aps.ActionPairs[:idx], aps.ActionPairs[idx+1:]...)
 }
 
-// validate a list of actions, can pass in a single element array
-func ValidateActions(toValidate any) ([]Action, error) {
-	// check if input is an array
-	if _, ok := toValidate.([]any); ok != true {
-		return nil, errors.New("expected to validate an array of actions")
-	}
+// ========================================================================= //
+//                                 GLOBALS                                   //
+// ========================================================================= //
 
-	// convert to the correct format using JSON as an IR
-	b, err := json.Marshal(toValidate)
-	if err != nil {
-		return nil, err
-	}
-	var raws []json.RawMessage
-	if err := json.Unmarshal(b, &raws); err != nil {
-		return nil, err
-	}
-
-	// collect the correctly formatted actions
-	actions := make([]Action, 0, len(raws))
-	for _, raw := range raws {
-		// validate actions individually
-		dec := json.NewDecoder(bytes.NewReader(raw))
-		var action Action
-		if err := dec.Decode(&action); err != nil {
-			return nil, err
-		}
-
-		// check for correct field values
-		if action.Schema != nil {
-			typ, ok := action.Schema["type"].(string)
-			if ok != true || typ != "object" {
-				return nil, errors.New("`schema.type` is required and must be the value `object`")
-			}
-		}
-
-		actions = append(actions, action)
-	}
-
-	return actions, nil
+func NewActionPairStore() *ActionPairStore {
+	return &ActionPairStore{ActionPairs: []ActionPair{}}
 }
+
+var ActionPairs = NewActionPairStore()

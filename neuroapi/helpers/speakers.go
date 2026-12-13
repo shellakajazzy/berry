@@ -2,6 +2,10 @@ package helpers
 
 import "sync"
 
+// ========================================================================= //
+//                                  TYPES                                    //
+// ========================================================================= //
+
 type Speaker struct {
 	Id      uint16 `json:"id"`
 	Name    string `json:"name"`
@@ -14,11 +18,9 @@ type SpeakersStore struct {
 	Speakers []Speaker
 }
 
-func NewSpeakersStore() *SpeakersStore {
-	return &SpeakersStore{Speakers: []Speaker{}}
-}
-
-var Speakers = NewSpeakersStore()
+// ========================================================================= //
+//                                 METHODS                                   //
+// ========================================================================= //
 
 func (speakerStore *SpeakersStore) InStoreUnlocked(speaker Speaker) int {
 	for idx, storeSpeaker := range speakerStore.Speakers {
@@ -50,3 +52,13 @@ func (speakerStore *SpeakersStore) Register(speaker Speaker) {
 		speakerStore.Speakers = append(speakerStore.Speakers, speaker)
 	}
 }
+
+// ========================================================================= //
+//                                 GLOBALS                                   //
+// ========================================================================= //
+
+func NewSpeakersStore() *SpeakersStore {
+	return &SpeakersStore{Speakers: []Speaker{}}
+}
+
+var Speakers = NewSpeakersStore()

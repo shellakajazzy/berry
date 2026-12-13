@@ -1,6 +1,5 @@
 // core channel that handles everything in:
 // https://github.com/VedalAI/neuro-sdk/blob/main/API/SPECIFICATION.md
-
 package routes
 
 import (
@@ -13,6 +12,10 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/shellakajazzy/berry/neuroapi/helpers"
 )
+
+// ========================================================================= //
+//                                   INIT                                    //
+// ========================================================================= //
 
 // structure of a message sent to the core route
 type Message struct {
@@ -40,17 +43,9 @@ func init() {
 	RegCoreCmd("actions/unregister", CmdActionsUnregister)
 }
 
-// background task that decides what action to perform given the context state
-func EventsDaemon(running *bool) {
-	for {
-		if *running != true {
-			break
-		}
-
-		// TODO: conditions for choosing an action
-		// TODO: calling the LLM
-	}
-}
+// ========================================================================= //
+//                                  ROUTES                                   //
+// ========================================================================= //
 
 // main route handler
 func CoreRoute(conn *websocket.Conn, msg []byte, path string) error {
@@ -70,6 +65,10 @@ func CoreRoute(conn *websocket.Conn, msg []byte, path string) error {
 	// return no error
 	return nil
 }
+
+// ========================================================================= //
+//                                 COMMANDS                                  //
+// ========================================================================= //
 
 // "startup": https://github.com/VedalAI/neuro-sdk/blob/main/API/SPECIFICATION.md#startup
 func CmdStartup(conn *websocket.Conn, msg Message) error {
@@ -113,21 +112,21 @@ func CmdContext(conn *websocket.Conn, msg Message) error {
 
 // "actions/register": https://github.com/VedalAI/neuro-sdk/blob/main/API/SPECIFICATION.md#register-actions
 func CmdActionsRegister(conn *websocket.Conn, msg Message) error {
-	// TODO: create a struct to validate the actions in data
-	// receive actions from the data section of the message
-	unvalidatedActions, ok := msg.Data["actions"]
-	if ok != true {
-		return errors.New("Could not find field `actions` in `data`")
+	// check for correct JSON data
+	type ActionsRegisterData struct {
+		Actions []helpers.Action `json:"actions"`
 	}
-
-	// validate actions before registering any of them
-	actions, err := helpers.ValidateActions(unvalidatedActions)
+	data, err := json.Marshal(msg.Data)
 	if err != nil {
+		return err
+	}
+	var actionsRegisterData ActionsRegisterData
+	if err := json.Unmarshal(data, &actionsRegisterData); err != nil {
 		return err
 	}
 
 	// register the actions
-	for _, action := range actions {
+	for _, action := range actionsRegisterData.Actions {
 		helpers.ActionPairs.Register(conn, action)
 	}
 

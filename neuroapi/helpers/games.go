@@ -9,16 +9,18 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-var Games = NewGamesStore()
+// ========================================================================= //
+//                                  TYPES                                    //
+// ========================================================================= //
 
 type GamesStore struct {
 	Mu    sync.RWMutex
 	Games map[string][]*websocket.Conn
 }
 
-func NewGamesStore() *GamesStore {
-	return &GamesStore{Games: map[string][]*websocket.Conn{}}
-}
+// ========================================================================= //
+//                                 METHODS                                   //
+// ========================================================================= //
 
 func (gamesStore *GamesStore) InStoreUnlocked(key string, value *websocket.Conn) bool {
 	for k, v := range gamesStore.Games {
@@ -78,3 +80,13 @@ func (gamesStore *GamesStore) Unregister(key string, value *websocket.Conn) {
 	// remove element at the index
 	gamesStore.Games[key] = append(gamesStore.Games[key][:index], gamesStore.Games[key][index+1:]...)
 }
+
+// ========================================================================= //
+//                                 GLOBALS                                   //
+// ========================================================================= //
+
+func NewGamesStore() *GamesStore {
+	return &GamesStore{Games: map[string][]*websocket.Conn{}}
+}
+
+var Games = NewGamesStore()

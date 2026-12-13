@@ -7,16 +7,18 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-var Routes = NewRoutesStore()
+// ========================================================================= //
+//                                  TYPES                                    //
+// ========================================================================= //
 
 type RoutesStore struct {
 	Mu     sync.RWMutex
 	Routes map[string]func(conn *websocket.Conn, msg []byte, path string) error
 }
 
-func NewRoutesStore() *RoutesStore {
-	return &RoutesStore{Routes: map[string]func(conn *websocket.Conn, msg []byte, path string) error{}}
-}
+// ========================================================================= //
+//                                 METHODS                                   //
+// ========================================================================= //
 
 func (routesStore *RoutesStore) Register(key string, value func(conn *websocket.Conn, msg []byte, path string) error) {
 	routesStore.Mu.Lock()
@@ -29,3 +31,13 @@ func (routesStore *RoutesStore) Get(key string) func(conn *websocket.Conn, msg [
 	defer routesStore.Mu.RUnlock()
 	return routesStore.Routes[key]
 }
+
+// ========================================================================= //
+//                                 GLOBALS                                   //
+// ========================================================================= //
+
+func NewRoutesStore() *RoutesStore {
+	return &RoutesStore{Routes: map[string]func(conn *websocket.Conn, msg []byte, path string) error{}}
+}
+
+var Routes = NewRoutesStore()
