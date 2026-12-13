@@ -1,7 +1,10 @@
 package routes
 
 import (
+	"encoding/binary"
 	"encoding/json"
+	"math"
+	"strings"
 
 	"github.com/gorilla/websocket"
 	"github.com/shellakajazzy/berry/neuroapi/helpers"
@@ -13,8 +16,46 @@ func init() {
 
 // voice route handler
 // should only receive binary payloads
-func VoiceRoute(conn *websocket.Conn, msg []byte) error {
+func VoiceRoute(conn *websocket.Conn, msg []byte, path string) error {
 	// runs every time a voice payload is received
+
+	// flags from the specification
+	if msg[0] != 1 || msg[1] == 0 {
+		return nil
+	}
+
+	// info to get the speaker
+	gameName := strings.Split(path, "/")[1]
+	speakerId := binary.LittleEndian.Uint16(msg[2:4])
+
+	// turn samples into float32 slice
+	sampleBytes := msg[4:]
+	var samples []float32
+	if len(sampleBytes)%4 != 0 {
+		return nil
+	}
+	for i := range len(sampleBytes) / 4 {
+		samples = append(
+			samples,
+			math.Float32frombits(binary.LittleEndian.Uint32(sampleBytes[i*4:(i*4)+4])),
+		)
+	}
+
+	// get access to the speakers store
+	helpers.Speakers.Mu.Lock()
+	defer helpers.Speakers.Mu.Unlock()
+
+	// add samples to the store
+	for _, storeSpeaker := range helpers.Speakers.Speakers {
+		if storeSpeaker.Id != speakerId || storeSpeaker.Game != gameName {
+			continue
+		}
+
+		storeSpeaker.Samples = append(storeSpeaker.Samples, samples...)
+		return nil
+	}
+
+	// speaker not found, but do not error out, would spam the client with errors
 	return nil
 }
 

@@ -53,7 +53,7 @@ func EventsDaemon(running *bool) {
 }
 
 // main route handler
-func CoreRoute(conn *websocket.Conn, msg []byte) error {
+func CoreRoute(conn *websocket.Conn, msg []byte, path string) error {
 	// the core route will only accept messages that match the JSON spec from:
 	// https://github.com/VedalAI/neuro-sdk/blob/main/API/SPECIFICATION.md#neuro-api-specification
 	dec := json.NewDecoder(bytes.NewReader(msg))

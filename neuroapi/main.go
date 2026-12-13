@@ -38,7 +38,7 @@ func handler(w http.ResponseWriter, r *http.Request) {
 		}
 		fmt.Printf("[%s] %s\n", path, msg)
 
-		if err := helpers.Routes.Get(path)(conn, msg); err != nil {
+		if err := helpers.Routes.Get(path)(conn, msg, path); err != nil {
 			fmt.Printf("Error detected. TODO: send error message back to client\n")
 		}
 	}
