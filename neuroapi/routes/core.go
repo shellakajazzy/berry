@@ -16,8 +16,8 @@ import (
 
 // structure of a message sent to the core route
 type Message struct {
-	Command *string        `json:"command"`
-	Game    *string        `json:"game"`
+	Command string         `json:"command"`
+	Game    string         `json:"game"`
 	Data    map[string]any `json:"data,omitempty"`
 }
 
@@ -48,6 +48,7 @@ func EventsDaemon(running *bool) {
 		}
 
 		// TODO: conditions for choosing an action
+		// TODO: calling the LLM
 	}
 }
 
@@ -60,15 +61,9 @@ func CoreRoute(conn *websocket.Conn, msg []byte) error {
 	if err := dec.Decode(&m); err != nil {
 		return err // propogate error when
 	}
-	if m.Command == nil {
-		return errors.New("Expected a string in field `command`")
-	}
-	if m.Game == nil {
-		return errors.New("Expected a string in field `game`")
-	}
 
 	// pass the connection and message to the corerect command handler
-	if err := CoreCmds[*m.Command](conn, m); err != nil {
+	if err := CoreCmds[m.Command](conn, m); err != nil {
 		return err
 	}
 
@@ -79,7 +74,7 @@ func CoreRoute(conn *websocket.Conn, msg []byte) error {
 // "startup": https://github.com/VedalAI/neuro-sdk/blob/main/API/SPECIFICATION.md#startup
 func CmdStartup(conn *websocket.Conn, msg Message) error {
 	// pairs a connection with a game
-	helpers.Games.Register(*msg.Game, conn)
+	helpers.Games.Register(msg.Game, conn)
 
 	// send ack back to client to complete handshake
 	if err := conn.WriteJSON(map[string]any{
@@ -118,6 +113,7 @@ func CmdContext(conn *websocket.Conn, msg Message) error {
 
 // "actions/register": https://github.com/VedalAI/neuro-sdk/blob/main/API/SPECIFICATION.md#register-actions
 func CmdActionsRegister(conn *websocket.Conn, msg Message) error {
+	// TODO: create a struct to validate the actions in data
 	// receive actions from the data section of the message
 	unvalidatedActions, ok := msg.Data["actions"]
 	if ok != true {
@@ -166,5 +162,25 @@ func CmdActionsUnregister(conn *websocket.Conn, msg Message) error {
 		}
 	}
 
+	return nil
+}
+
+// "actions/force": https://github.com/VedalAI/neuro-sdk/blob/main/API/SPECIFICATION.md#force-actions
+func CmdActionsForce(conn *websocket.Conn, msg Message) error {
+	return nil
+}
+
+// "actions/result": https://github.com/VedalAI/neuro-sdk/blob/main/API/SPECIFICATION.md#action-result
+func CmdActionsResult(conn *websocket.Conn, msg Message) error {
+	return nil
+}
+
+// "speech/started": https://github.com/VedalAI/neuro-sdk/blob/main/API/SPECIFICATION.md#speech-started
+func CmdSpeechStarted(conn *websocket.Conn, msg Message) error {
+	return nil
+}
+
+// "speech/ended": https://github.com/VedalAI/neuro-sdk/blob/main/API/SPECIFICATION.md#speech-ended
+func CmdSpeechEnded(conn *websocket.Conn, msg Message) error {
 	return nil
 }

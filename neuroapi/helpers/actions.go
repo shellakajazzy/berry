@@ -14,8 +14,8 @@ import (
 var ActionPairs = NewActionPairStore()
 
 type Action struct {
-	Name        *string        `json:"name"`
-	Description *string        `json:"description"`
+	Name        string         `json:"name"`
+	Description string         `json:"description"`
 	Schema      map[string]any `json:"schema,omitempty"`
 }
 
@@ -36,7 +36,7 @@ func NewActionPairStore() *ActionPairStore {
 
 func (aps *ActionPairStore) InStoreUnlocked(conn *websocket.Conn, actName string) int {
 	for i, actPair := range aps.ActionPairs {
-		if actPair.Conn == conn && *actPair.Action.Name == actName {
+		if actPair.Conn == conn && actPair.Action.Name == actName {
 			return i
 		}
 	}
@@ -53,7 +53,7 @@ func (aps *ActionPairStore) Register(conn *websocket.Conn, act Action) {
 	aps.Mu.Lock()
 	defer aps.Mu.Unlock()
 
-	inStore := aps.InStoreUnlocked(conn, *act.Name)
+	inStore := aps.InStoreUnlocked(conn, act.Name)
 	if inStore >= 0 {
 		aps.ActionPairs[inStore].Action = act
 	} else {
@@ -96,12 +96,6 @@ func ValidateActions(toValidate any) ([]Action, error) {
 		}
 
 		// check for correct field values
-		if action.Name == nil {
-			return nil, errors.New("`name` field is required")
-		}
-		if action.Description == nil {
-			return nil, errors.New("`description` field is required")
-		}
 		if action.Schema != nil {
 			typ, ok := action.Schema["type"].(string)
 			if ok != true || typ != "object" {
