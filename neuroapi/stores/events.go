@@ -6,9 +6,11 @@ package stores
 // using https://github.com/qujing226/gotokenizer because for now I am using
 // Qwen3.5 as the main LLM accessed through llama.cpp
 import (
+	"log"
 	"os"
 	"sync"
 
+	"github.com/joho/godotenv"
 	tokenizer "github.com/qujing226/gotokenizer"
 )
 
@@ -83,6 +85,11 @@ func (es *EventsStore) BudgetedGet(tokenBudget int) []Event {
 // ========================================================================= //
 
 func NewEventsStore() *EventsStore {
+	// ensure environment variables are loaded
+	if err := godotenv.Load("../.env"); err != nil {
+		log.Fatal(err)
+	}
+
 	// create tokenizer so that we can determine the number of events to pass to the LLM
 	tok, err := tokenizer.NewQwenTokenizer(tokenizer.QwenTokenizerConfig{
 		VocabPath:           os.Getenv("QWENVOCABPATH"),
