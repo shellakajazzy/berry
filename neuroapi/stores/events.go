@@ -1,7 +1,7 @@
 // save event (context) messages alongside their token length
 // the server will get a certain number of context items within the token
 // budget that will be sent to the LLM
-package helpers
+package stores
 
 // using https://github.com/qujing226/gotokenizer because for now I am using
 // Qwen3.5 as the main LLM accessed through llama.cpp

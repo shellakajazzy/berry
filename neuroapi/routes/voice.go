@@ -7,9 +7,10 @@ import (
 	"encoding/json"
 	"math"
 	"strings"
+	"time"
 
 	"github.com/gorilla/websocket"
-	"github.com/shellakajazzy/berry/neuroapi/helpers"
+	"github.com/shellakajazzy/berry/neuroapi/stores"
 )
 
 // ========================================================================= //
@@ -52,16 +53,26 @@ func VoiceRoute(conn *websocket.Conn, msg []byte, path string) error {
 	}
 
 	// get access to the speakers store
-	helpers.Speakers.Mu.Lock()
-	defer helpers.Speakers.Mu.Unlock()
+	stores.Speakers.Mu.Lock()
+	defer stores.Speakers.Mu.Unlock()
 
 	// add samples to the store
-	for _, storeSpeaker := range helpers.Speakers.Speakers {
+	for _, storeSpeaker := range stores.Speakers.Speakers {
 		if storeSpeaker.Id != speakerId || storeSpeaker.Game != gameName {
 			continue
 		}
 
+		// update speaker with new samples, rms, and timestamp
 		storeSpeaker.Samples = append(storeSpeaker.Samples, samples...)
+		var sum float64
+		for _, sample := range storeSpeaker.Samples {
+			sum = sum + (float64(sample) * float64(sample))
+		}
+		storeSpeaker.SampleRMS = math.Sqrt(sum / float64(len(storeSpeaker.Samples)))
+		storeSpeaker.EditTs = time.Now().UnixMilli()
+
+		// TODO: check for interrupt
+
 		return nil
 	}
 
@@ -77,7 +88,7 @@ func VoiceRoute(conn *websocket.Conn, msg []byte, path string) error {
 func CmdVoiceStart(conn *websocket.Conn, msg Message) error {
 	// add the route
 	newRoute := "/game/" + msg.Game + "/voice"
-	helpers.Routes.Register(newRoute, VoiceRoute)
+	stores.Routes.Register(newRoute, VoiceRoute)
 
 	// complete the handshake
 	if err := conn.WriteJSON(map[string]any{
@@ -98,7 +109,7 @@ func CmdVoiceSpeakersRegister(conn *websocket.Conn, msg Message) error {
 	// check for correct JSON data
 	type VoiceSpeakersRegisterData struct {
 		// struct to demarshal the JSON data
-		Speakers []helpers.Speaker `json:"speakers"`
+		Speakers []stores.Speaker `json:"speakers"`
 	}
 	data, err := json.Marshal(msg.Data)
 	if err != nil {
@@ -111,11 +122,13 @@ func CmdVoiceSpeakersRegister(conn *websocket.Conn, msg Message) error {
 
 	// save the speakers
 	for _, speaker := range voiceSpeakersRegisterData.Speakers {
-		helpers.Speakers.Register(helpers.Speaker{
-			Id:      speaker.Id,
-			Name:    speaker.Name,
-			Game:    msg.Game,
-			Samples: []float32{},
+		stores.Speakers.Register(stores.Speaker{
+			Id:        speaker.Id,
+			Name:      speaker.Name,
+			Game:      msg.Game,
+			EditTs:    time.Now().UnixMilli(),
+			SampleRMS: 0,
+			Samples:   []float32{},
 		})
 	}
 

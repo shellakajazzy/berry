@@ -1,5 +1,5 @@
 // these handle routes for websocket URLs and pass them to the correct handlers
-package helpers
+package stores
 
 import (
 	"sync"

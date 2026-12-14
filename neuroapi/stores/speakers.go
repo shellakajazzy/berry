@@ -1,5 +1,5 @@
 // store for storing speakers for the voice side channels
-package helpers
+package stores
 
 import "sync"
 
@@ -8,10 +8,12 @@ import "sync"
 // ========================================================================= //
 
 type Speaker struct {
-	Id      uint16 `json:"id"`
-	Name    string `json:"name"`
-	Game    string
-	Samples []float32
+	Id        uint16    `json:"id"`
+	Name      string    `json:"name"`
+	Game      string    `json:"-"`
+	EditTs    int64     `json:"-"`
+	SampleRMS float64   `json:"-"`
+	Samples   []float32 `json:"-"`
 }
 
 type SpeakersStore struct {

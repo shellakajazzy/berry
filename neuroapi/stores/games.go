@@ -1,6 +1,6 @@
 // this is for associating games with clients, so that it can be determined to
 // which sockets the action needs to be sent to
-package helpers
+package stores
 
 import (
 	"slices"

@@ -10,7 +10,7 @@ import (
 	"os"
 
 	"github.com/gorilla/websocket"
-	"github.com/shellakajazzy/berry/neuroapi/helpers"
+	"github.com/shellakajazzy/berry/neuroapi/stores"
 )
 
 // ========================================================================= //
@@ -35,7 +35,7 @@ func RegCoreCmd(key string, value func(conn *websocket.Conn, msg Message) error)
 
 // register the route and core commands
 func init() {
-	helpers.Routes.Register("/", CoreRoute)
+	stores.Routes.Register("/", CoreRoute)
 
 	RegCoreCmd("startup", CmdStartup)
 	RegCoreCmd("context", CmdContext)
@@ -73,7 +73,7 @@ func CoreRoute(conn *websocket.Conn, msg []byte, path string) error {
 // "startup": https://github.com/VedalAI/neuro-sdk/blob/main/API/SPECIFICATION.md#startup
 func CmdStartup(conn *websocket.Conn, msg Message) error {
 	// pairs a connection with a game
-	helpers.Games.Register(msg.Game, conn)
+	stores.Games.Register(msg.Game, conn)
 
 	// send ack back to client to complete handshake
 	if err := conn.WriteJSON(map[string]any{
@@ -104,7 +104,7 @@ func CmdContext(conn *websocket.Conn, msg Message) error {
 		return errors.New("Requires `silent` field in `data` of type boolean")
 	}
 
-	helpers.Events.Register(ctxMsg)
+	stores.Events.Register(ctxMsg)
 	fmt.Println(silent)
 
 	return nil
@@ -114,7 +114,7 @@ func CmdContext(conn *websocket.Conn, msg Message) error {
 func CmdActionsRegister(conn *websocket.Conn, msg Message) error {
 	// check for correct JSON data
 	type ActionsRegisterData struct {
-		Actions []helpers.Action `json:"actions"`
+		Actions []stores.Action `json:"actions"`
 	}
 	data, err := json.Marshal(msg.Data)
 	if err != nil {
@@ -127,7 +127,7 @@ func CmdActionsRegister(conn *websocket.Conn, msg Message) error {
 
 	// register the actions
 	for _, action := range actionsRegisterData.Actions {
-		helpers.ActionPairs.Register(conn, action)
+		stores.ActionPairs.Register(conn, action)
 	}
 
 	return nil
@@ -155,9 +155,9 @@ func CmdActionsUnregister(conn *websocket.Conn, msg Message) error {
 
 	// unregister the names
 	for _, name := range names {
-		idx := helpers.ActionPairs.InStore(conn, name)
+		idx := stores.ActionPairs.InStore(conn, name)
 		if idx >= 0 {
-			helpers.ActionPairs.Unregister(idx)
+			stores.ActionPairs.Unregister(idx)
 		}
 	}
 

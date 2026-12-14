@@ -1,6 +1,6 @@
 // structure of an action that is used to control games
 // https://github.com/VedalAI/neuro-sdk/blob/main/API/SPECIFICATION.md#action
-package helpers
+package stores
 
 import (
 	"sync"
