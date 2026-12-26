@@ -86,7 +86,7 @@ func (es *EventsStore) BudgetedGet(tokenBudget int) []Event {
 
 func NewEventsStore() *EventsStore {
 	// ensure environment variables are loaded
-	if err := godotenv.Load("../.env"); err != nil {
+	if err := godotenv.Load("./.env"); err != nil {
 		log.Fatal(err)
 	}
 

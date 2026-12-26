@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"math"
+	"slices"
 	"strings"
 	"time"
 
@@ -19,6 +20,7 @@ import (
 
 func init() {
 	RegCoreCmd("voice/start", CmdVoiceStart)
+	RegCoreCmd("voice/speakers/register", CmdVoiceSpeakersRegister)
 }
 
 // ========================================================================= //
@@ -29,14 +31,13 @@ func init() {
 // should only receive binary payloads
 func VoiceRoute(conn *websocket.Conn, msg []byte, path string) error {
 	// runs every time a voice payload is received
-
 	// flags from the specification
-	if msg[0] != 1 || msg[1] == 0 {
+	if msg[0] != 1 || msg[1] != 0 {
 		return nil
 	}
 
 	// info to get the speaker
-	gameName := strings.Split(path, "/")[1]
+	gameName := strings.Split(path, "/")[2]
 	speakerId := binary.LittleEndian.Uint16(msg[2:4])
 
 	// turn samples into float32 slice
@@ -57,21 +58,21 @@ func VoiceRoute(conn *websocket.Conn, msg []byte, path string) error {
 	defer stores.Speakers.Mu.Unlock()
 
 	// add samples to the store
-	for _, storeSpeaker := range stores.Speakers.Speakers {
+	for i, storeSpeaker := range stores.Speakers.Speakers {
 		if storeSpeaker.Id != speakerId || storeSpeaker.Game != gameName {
 			continue
 		}
 
 		// update speaker with new samples, rms, and timestamp
-		storeSpeaker.Samples = append(storeSpeaker.Samples, samples...)
+		stores.Speakers.Speakers[i].Samples = append(storeSpeaker.Samples, samples...)
 		var sum float64
-		for _, sample := range storeSpeaker.Samples {
+		for _, sample := range stores.Speakers.Speakers[i].Samples {
 			sum = sum + (float64(sample) * float64(sample))
 		}
-		storeSpeaker.SampleRMS = math.Sqrt(sum / float64(len(storeSpeaker.Samples)))
-		storeSpeaker.EditTs = time.Now().UnixMilli()
-
-		// TODO: check for interrupt
+		stores.Speakers.Speakers[i].SampleRMS = math.Sqrt(
+			sum / float64(len(stores.Speakers.Speakers[i].Samples)),
+		)
+		stores.Speakers.Speakers[i].EditTs = time.Now().UnixMilli()
 
 		return nil
 	}
@@ -127,8 +128,8 @@ func CmdVoiceSpeakersRegister(conn *websocket.Conn, msg Message) error {
 			Name:      speaker.Name,
 			Game:      msg.Game,
 			EditTs:    time.Now().UnixMilli(),
-			SampleRMS: 0,
-			Samples:   []float32{},
+			SampleRMS: speaker.SampleRMS,
+			Samples:   slices.Clone(speaker.Samples),
 		})
 	}
 

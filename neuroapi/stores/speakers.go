@@ -50,9 +50,9 @@ func (ss *SpeakersStore) Register(speaker Speaker) {
 
 	inSpeakerStore := ss.unlockedInStore(speaker)
 	if inSpeakerStore <= -1 {
-		ss.Speakers[inSpeakerStore] = speaker
-	} else {
 		ss.Speakers = append(ss.Speakers, speaker)
+	} else if speaker.Name != ss.Speakers[inSpeakerStore].Name {
+		ss.Speakers[inSpeakerStore] = speaker
 	}
 }
 

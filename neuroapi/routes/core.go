@@ -74,6 +74,7 @@ func CoreRoute(conn *websocket.Conn, msg []byte, path string) error {
 func CmdStartup(conn *websocket.Conn, msg Message) error {
 	// pairs a connection with a game
 	stores.Games.Register(msg.Game, conn)
+	fmt.Println("Registered game: " + msg.Game)
 
 	// send ack back to client to complete handshake
 	if err := conn.WriteJSON(map[string]any{

@@ -14,6 +14,7 @@ import (
 	"github.com/joho/godotenv"
 	_ "github.com/shellakajazzy/berry/neuroapi/routes"
 	"github.com/shellakajazzy/berry/neuroapi/stores"
+	"github.com/shellakajazzy/berry/neuroapi/workers"
 )
 
 // setup main websocket handler
@@ -26,7 +27,6 @@ func handler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer conn.Close()
-	// TODO: save conn to list of clients
 
 	// receive messages
 	for {
@@ -36,7 +36,6 @@ func handler(w http.ResponseWriter, r *http.Request) {
 			log.Println(err)
 			return
 		}
-		fmt.Printf("[%s] %s\n", path, msg)
 
 		if err := stores.Routes.Get(path)(conn, msg, path); err != nil {
 			fmt.Printf("Error detected. TODO: send error message back to client\n")
@@ -46,11 +45,12 @@ func handler(w http.ResponseWriter, r *http.Request) {
 
 func main() {
 	// get dotenv variables
-	if err := godotenv.Load(); err != nil {
+	if err := godotenv.Load("./.env"); err != nil {
 		log.Fatal(err)
 	}
 
 	// start background tasks
+	go workers.SpeechToTextWorker()
 
 	// run handler
 	http.HandleFunc("/", handler)
