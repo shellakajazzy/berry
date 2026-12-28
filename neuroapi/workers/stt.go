@@ -92,11 +92,13 @@ func SpeechToTextWorker() {
 				if err != nil {
 					fmt.Println("transcription error")
 					fmt.Println(err)
+					return
 				}
 
 				fmt.Println(transcription)
 
-				stores.Events.Register("[" + speaker.Name + " from " + speaker.Game + " voice chat said]: " + transcription)
+				// voice chat should never be a silent event
+				stores.Events.Register(speaker.Name+" said: "+transcription, speaker.Game+"/voice", false)
 			}()
 		}
 	}

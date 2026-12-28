@@ -8,10 +8,10 @@ import (
 	"fmt"
 	"log"
 	"net/http"
-	"os"
 
 	"github.com/gorilla/websocket"
 	"github.com/joho/godotenv"
+	"github.com/shellakajazzy/berry/neuroapi/config"
 	_ "github.com/shellakajazzy/berry/neuroapi/routes"
 	"github.com/shellakajazzy/berry/neuroapi/stores"
 	"github.com/shellakajazzy/berry/neuroapi/workers"
@@ -51,8 +51,9 @@ func main() {
 
 	// start background tasks
 	go workers.SpeechToTextWorker()
+	go workers.ActionsManagerWorker()
 
 	// run handler
 	http.HandleFunc("/", handler)
-	log.Fatal(http.ListenAndServe(os.Getenv("IP")+":"+os.Getenv("PORT"), nil))
+	log.Fatal(http.ListenAndServe(config.HOST, nil))
 }

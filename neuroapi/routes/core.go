@@ -105,8 +105,7 @@ func CmdContext(conn *websocket.Conn, msg Message) error {
 		return errors.New("Requires `silent` field in `data` of type boolean")
 	}
 
-	stores.Events.Register(ctxMsg)
-	fmt.Println(silent)
+	stores.Events.Register(ctxMsg, msg.Game, silent)
 
 	return nil
 }
@@ -127,8 +126,9 @@ func CmdActionsRegister(conn *websocket.Conn, msg Message) error {
 	}
 
 	// register the actions
-	for _, action := range actionsRegisterData.Actions {
-		stores.ActionPairs.Register(conn, action)
+	for i, action := range actionsRegisterData.Actions {
+		actionsRegisterData.Actions[i].Game = msg.Game
+		stores.Actions.Register(conn, action)
 	}
 
 	return nil
@@ -156,9 +156,9 @@ func CmdActionsUnregister(conn *websocket.Conn, msg Message) error {
 
 	// unregister the names
 	for _, name := range names {
-		idx := stores.ActionPairs.InStore(conn, name)
+		idx := stores.Actions.InStore(conn, name, msg.Game)
 		if idx >= 0 {
-			stores.ActionPairs.Unregister(idx)
+			stores.Actions.Unregister(idx)
 		}
 	}
 

@@ -81,6 +81,14 @@ func (gs *GamesStore) Unregister(key string, value *websocket.Conn) {
 	gs.Games[key] = append(gs.Games[key][:index], gs.Games[key][index+1:]...)
 }
 
+func (gs *GamesStore) NameGet(gameName string) []*websocket.Conn {
+	gs.Mu.RLock()
+	defer gs.Mu.RUnlock()
+
+	conns := slices.Clone(gs.Games[gameName])
+	return conns
+}
+
 // ========================================================================= //
 //                                 GLOBALS                                   //
 // ========================================================================= //
