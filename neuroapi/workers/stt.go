@@ -98,8 +98,6 @@ func SpeechToTextWorker() {
 					return
 				}
 
-				fmt.Println(transcription)
-
 				// voice chat should never be a silent event
 				stores.Events.Register(speaker.Name+" said: "+transcription, speaker.Game+"/voice", false)
 			}()

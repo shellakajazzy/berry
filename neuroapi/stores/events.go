@@ -6,6 +6,7 @@ package stores
 // using https://github.com/qujing226/gotokenizer because for now I am using
 // Qwen3.5 as the main LLM accessed through llama.cpp
 import (
+	"fmt"
 	"log"
 	"os"
 	"sync"
@@ -64,6 +65,7 @@ func (es *EventsStore) Register(eventMsg string, gameName string, silent bool) (
 
 	// TODO: clear out older events so they don't take up so much memory
 	// will probably do it when i implement storing logs
+	fmt.Println(msg)
 
 	return negIdx, nil
 }

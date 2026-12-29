@@ -89,7 +89,6 @@ func ActionsManagerWorker() {
 				}
 
 				// close the context
-				fmt.Println("closing context")
 				cancel()
 				ActionManagerContexts["Speech"] = struct {
 					Context *context.Context
@@ -137,7 +136,7 @@ func actionPath(negEventIdx int) (int, error) {
 			stores.Actions.GetDescriptionFromGame(event.Game, actionName)
 	}
 
-	choice, _, _, err := models.Laya.Choice(
+	_, _, _, err := models.Laya.Choice(
 		*ActionManagerContexts["Actions"].Context,
 		config.SHORTCHARACTERPROMPT+"\n"+state,
 		"Based on the last event, which is the last line of the state, choose an action.",
@@ -146,7 +145,6 @@ func actionPath(negEventIdx int) (int, error) {
 	if err != nil {
 		return -1, err
 	}
-	fmt.Println("Chose the following:", choice)
 
 	// TODO: pass to LLM and
 
@@ -184,7 +182,7 @@ func speechPath(negEventIdx int) error {
 
 		newChoice, err := models.Llama.Prompt(
 			*ActionManagerContexts["Speech"].Context,
-			config.LONGCHARACTERPROMPT+"\nPlease respond to the last event given in the first person perspective as yourself. Please remember to keep your response to 1-2 sentences.",
+			config.LONGCHARACTERPROMPT+"\nPlease respond to the last event given in the first person perspective as yourself. Really, really, really, really prioritize keeping your responses really short, again 1 or 2 sentences long. ONLY RESPOND TO THE LAST EVENT WITH \"RESPOND TO THIS:\"",
 			state,
 		)
 		if err != nil {
@@ -193,6 +191,8 @@ func speechPath(negEventIdx int) error {
 
 		choice = newChoice
 	}
+
+	stores.Events.Register("You said: "+choice, "system/bot reply", true)
 
 	// get all of the voice connections
 	gameConns := []*websocket.Conn{}
@@ -217,7 +217,6 @@ func speechPath(negEventIdx int) error {
 	}
 
 	// turn the choice into a speech and stream it to the connections
-	fmt.Println(choice)
 	stores.VoiceGames.Mu.RLock()
 	voiceConns := []*websocket.Conn{}
 	for _, conns := range stores.VoiceGames.Games {
