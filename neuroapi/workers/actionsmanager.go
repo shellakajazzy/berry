@@ -212,7 +212,7 @@ func speechPath(negEventIdx int) error {
 				"speaking": true,
 			},
 		}); err != nil {
-			return err
+			continue
 		}
 	}
 
@@ -245,7 +245,7 @@ func speechPath(negEventIdx int) error {
 				"speaking": false,
 			},
 		}); err != nil {
-			return err
+			continue
 		}
 	}
 
