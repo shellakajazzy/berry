@@ -98,3 +98,4 @@ func NewGamesStore() *GamesStore {
 }
 
 var Games = NewGamesStore()
+var VoiceGames = NewGamesStore()

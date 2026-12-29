@@ -29,6 +29,7 @@ func (lm *LayaModel) Choice(
 	choices map[string]string,
 ) (string, map[string]float64, float64, error) {
 	// setup the JSON body
+	// TODO: do it how we do it in llama.go, so that it is better
 	body, err := json.Marshal(struct {
 		State     string `json:"state"`
 		Questions map[string]struct {
@@ -54,7 +55,7 @@ func (lm *LayaModel) Choice(
 	// setup the request
 	req, err := http.NewRequestWithContext(
 		ctx, http.MethodPost,
-		config.LAYAURL,
+		lm.Url,
 		bytes.NewReader(body),
 	)
 	if err != nil {

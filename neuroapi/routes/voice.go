@@ -39,6 +39,7 @@ func VoiceRoute(conn *websocket.Conn, msg []byte, path string) error {
 	// info to get the speaker
 	gameName := strings.Split(path, "/")[2]
 	speakerId := binary.LittleEndian.Uint16(msg[2:4])
+	stores.VoiceGames.Register(gameName, conn)
 
 	// turn samples into float32 slice
 	sampleBytes := msg[4:]
@@ -127,6 +128,7 @@ func CmdVoiceSpeakersRegister(conn *websocket.Conn, msg Message) error {
 			Id:        speaker.Id,
 			Name:      speaker.Name,
 			Game:      msg.Game,
+			Conn:      conn,
 			EditTs:    time.Now().UnixMilli(),
 			SampleRMS: speaker.SampleRMS,
 			Samples:   slices.Clone(speaker.Samples),

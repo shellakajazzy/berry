@@ -5,7 +5,9 @@ package workers
 import (
 	"context"
 	"fmt"
+	"slices"
 
+	"github.com/gorilla/websocket"
 	"github.com/shellakajazzy/berry/neuroapi/config"
 	"github.com/shellakajazzy/berry/neuroapi/models"
 	"github.com/shellakajazzy/berry/neuroapi/stores"
@@ -87,6 +89,7 @@ func ActionsManagerWorker() {
 				}
 
 				// close the context
+				fmt.Println("closing context")
 				cancel()
 				ActionManagerContexts["Speech"] = struct {
 					Context *context.Context
@@ -159,9 +162,8 @@ func speechPath(negEventIdx int) error {
 	) {
 		state = state + "\n" + eventMsg
 	}
-	fmt.Println(state)
 
-	choice, probabilities, confidence, err := models.Laya.Choice(
+	choice, _, confidence, err := models.Laya.Choice(
 		*ActionManagerContexts["Speech"].Context,
 		config.SHORTCHARACTERPROMPT+state,
 		"Based on the last event, choose a response. Try passing to the LLM when you are uncertain what option to choose.",
@@ -170,12 +172,81 @@ func speechPath(negEventIdx int) error {
 	if err != nil {
 		return err
 	}
-	fmt.Println(choice, confidence, probabilities)
 
 	if choice == "Pass to LLM" || confidence < 0.8 {
 		// pass to the LLM
-	} else {
-		// randomly select from the
+		state = ""
+		for _, eventMsg := range stores.Events.SurroundNegIdxBudgetedGet(
+			negEventIdx, config.LLAMATOKENBUDGET,
+		) {
+			state = state + "\n" + eventMsg
+		}
+
+		newChoice, err := models.Llama.Prompt(
+			*ActionManagerContexts["Speech"].Context,
+			config.LONGCHARACTERPROMPT+"\nPlease respond to the last event given in the first person perspective as yourself. Please remember to keep your response to 1-2 sentences.",
+			state,
+		)
+		if err != nil {
+			return err
+		}
+
+		choice = newChoice
+	}
+
+	// get all of the voice connections
+	gameConns := []*websocket.Conn{}
+	stores.Speakers.Mu.RLock()
+	for _, speaker := range stores.Speakers.Speakers {
+		if speaker.Conn != nil && slices.Contains(gameConns, speaker.Conn) == false {
+			gameConns = append(gameConns, speaker.Conn)
+		}
+	}
+	stores.Speakers.Mu.RUnlock()
+
+	// send the speaking to true
+	for _, conn := range gameConns {
+		if err := conn.WriteJSON(map[string]any{
+			"command": "voice/speaking",
+			"data": map[string]bool{
+				"speaking": true,
+			},
+		}); err != nil {
+			return err
+		}
+	}
+
+	// turn the choice into a speech and stream it to the connections
+	fmt.Println(choice)
+	stores.VoiceGames.Mu.RLock()
+	voiceConns := []*websocket.Conn{}
+	for _, conns := range stores.VoiceGames.Games {
+		for _, conn := range conns {
+			if conn != nil && slices.Contains(voiceConns, conn) == false {
+				voiceConns = append(voiceConns, conn)
+			}
+		}
+	}
+	stores.VoiceGames.Mu.RUnlock()
+
+	if err := models.TextToSpeech.StreamAudio(
+		*ActionManagerContexts["Speech"].Context,
+		choice,
+		voiceConns,
+	); err != nil {
+		return err
+	}
+
+	// send the voice/stop command to clients once the speech finishes
+	for _, conn := range gameConns {
+		if err := conn.WriteJSON(map[string]any{
+			"command": "voice/speaking",
+			"data": map[string]bool{
+				"speaking": false,
+			},
+		}); err != nil {
+			return err
+		}
 	}
 
 	return nil

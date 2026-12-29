@@ -1,19 +1,24 @@
 // store for storing speakers for the voice side channels
 package stores
 
-import "sync"
+import (
+	"sync"
+
+	"github.com/gorilla/websocket"
+)
 
 // ========================================================================= //
 //                                  TYPES                                    //
 // ========================================================================= //
 
 type Speaker struct {
-	Id        uint16    `json:"id"`
-	Name      string    `json:"name"`
-	Game      string    `json:"-"`
-	EditTs    int64     `json:"-"`
-	SampleRMS float64   `json:"-"`
-	Samples   []float32 `json:"-"`
+	Id        uint16          `json:"id"`
+	Name      string          `json:"name"`
+	Game      string          `json:"-"`
+	Conn      *websocket.Conn `json:"-"`
+	EditTs    int64           `json:"-"`
+	SampleRMS float64         `json:"-"`
+	Samples   []float32       `json:"-"`
 }
 
 type SpeakersStore struct {

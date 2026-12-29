@@ -54,6 +54,7 @@ func SpeechToTextWorker() {
 					Id:        speaker.Id,
 					Name:      speaker.Name,
 					Game:      speaker.Game,
+					Conn:      speaker.Conn,
 					EditTs:    curTs,
 					SampleRMS: 0.0,
 					Samples:   []float32{},
@@ -67,6 +68,7 @@ func SpeechToTextWorker() {
 				Id:        speaker.Id,
 				Name:      speaker.Name,
 				Game:      speaker.Game,
+				Conn:      speaker.Conn,
 				EditTs:    speaker.EditTs,
 				SampleRMS: speaker.SampleRMS,
 				Samples:   slices.Clone(speaker.Samples),
@@ -77,6 +79,7 @@ func SpeechToTextWorker() {
 				Id:        speaker.Id,
 				Name:      speaker.Name,
 				Game:      speaker.Game,
+				Conn:      speaker.Conn,
 				EditTs:    curTs,
 				SampleRMS: 0.0,
 				Samples:   []float32{},
@@ -88,7 +91,7 @@ func SpeechToTextWorker() {
 		for _, speaker := range toTranscribe {
 			// spawn new goroutines for every piece that can be transcribed
 			go func() {
-				transcription, err := models.AudioCpp.Transcribe(speaker.Samples)
+				transcription, err := models.SpeechToText.Transcribe(speaker.Samples)
 				if err != nil {
 					fmt.Println("transcription error")
 					fmt.Println(err)
