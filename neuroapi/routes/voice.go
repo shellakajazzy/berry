@@ -3,6 +3,7 @@
 package routes
 
 import (
+	"context"
 	"encoding/binary"
 	"encoding/json"
 	"math"
@@ -11,7 +12,9 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
+	"github.com/shellakajazzy/berry/neuroapi/config"
 	"github.com/shellakajazzy/berry/neuroapi/stores"
+	"github.com/shellakajazzy/berry/neuroapi/workers"
 )
 
 // ========================================================================= //
@@ -74,6 +77,19 @@ func VoiceRoute(conn *websocket.Conn, msg []byte, path string) error {
 			sum / float64(len(stores.Speakers.Speakers[i].Samples)),
 		)
 		stores.Speakers.Speakers[i].EditTs = time.Now().UnixMilli()
+
+		// check if interrupting
+		if workers.ActionManagerContexts["Speech"].Cancel != nil &&
+			len(stores.Speakers.Speakers[i].Samples) > config.INTERRUPTIONLENGTH &&
+			stores.Speakers.Speakers[i].SampleRMS > config.RMSCUTOFF {
+
+			(*workers.ActionManagerContexts["Speech"].Cancel)()
+			workers.ActionManagerContexts["Speech"] = struct {
+				Context *context.Context
+				Cancel  *context.CancelFunc
+			}{Context: nil, Cancel: nil}
+			stores.Events.Register(storeSpeaker.Name+" interrupted your speech", "system/interruption", true)
+		}
 
 		return nil
 	}

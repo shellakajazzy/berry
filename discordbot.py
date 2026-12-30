@@ -128,16 +128,18 @@ async def main(token):
                                 self.speaking = False
                             elif msg_json["command"] == "voice/speaking":
                                 self.speaking = msg_json["data"]["speaking"]
+                                print(self.speaking)
+                                if self.speaking == False: self.buf = bytearray()
                     except: await asyncio.sleep(0.01)
             self.recv_future = asyncio.run_coroutine_threadsafe(packet_receive(), self.loop)
             self.cancel_future = asyncio.run_coroutine_threadsafe(poll_cancel(), self.loop)
 
         def is_opus(self): return False
         def read(self):
-            raw = None 
+            raw = None
 
             with self.lock:
-                # takes in 20ms packets at 48kHZ (3840 bytes):
+                # takes in 20ms packets at 48kHz (3840 bytes):
                 if len(self.buf) < 3840 or self.speaking == False: return b"x\00" * 3480
                 raw = self.buf[:3840]
                 del self.buf[:3840]
@@ -165,6 +167,7 @@ async def main(token):
                             "command": "voice/start",
                             "game": "discord"
                         }))
+                        print("voice/start received")
                         reply = await socket.recv()
                         data = json.loads(reply)
                         if data["command"] == "voice/unavailable": raise ValueError("Voice is unavailable")
@@ -232,4 +235,3 @@ if __name__ == "__main__":
         asyncio.run(main(config.DISCORD_TOKEN))
     except KeyboardInterrupt:
         print("Keyboard interrupt, shutting down...")
-

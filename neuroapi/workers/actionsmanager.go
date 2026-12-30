@@ -16,8 +16,6 @@ import (
 func ActionsManagerWorker() {
 	fmt.Println("Started actions manager worker...")
 	for {
-		// TODO: catch interrupts through a channel
-
 		negIdx := -1
 
 		stores.Events.Mu.Lock()

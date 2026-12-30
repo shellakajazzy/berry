@@ -36,8 +36,10 @@ func (lm *LlamaModel) Prompt(
 			{"role": "system", "content": sysPrompt},
 			{"role": "user", "content": userPrompt},
 		},
-		"temperature": 0.7,
-		"max_tokens":  512,
+		"temperature":    0.7,
+		"max_tokens":     512,
+		"repeat_penalty": 1.1,
+		"repeat_last_n":  512,
 		"chat_template_kwargs": map[string]bool{
 			"enable_thinking": false,
 		},
