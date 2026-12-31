@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <string.h>
 #include <unistd.h>
 #include <wsserver/ws.h>
 
@@ -59,12 +60,46 @@ void onmessage(
   uint64_t size,
   int type
 ) {
-  char *cli;
-  cli = ws_getaddress(client);
-  printf("I have received a message %s (%zu), from: %s\n", msg, size, cli);
+  const char* path = ws_getpath(client);
 
-  sleep(2);
-  ws_sendframe_txt(client, "hello");
-  sleep(2);
-  ws_sendframe_txt(client, "world");
+  if (strlen(path) == 1 && path[0] == '/') {
+    // core cmd
+
+    // TODO: check if command is valid or run it
+    printf("Core CMD");
+  } else {
+    // (potentially) a voice packet
+
+    // TODO: send 404 back to client if not a valid voice route
+    // check if it is a voice command
+    if (strlen(path) < 13) {
+      // 13 because "/game/.+/voice" must be 13 characters or more
+      printf("Unknown route");
+      return;
+    }
+
+    // check for starting "/game/"
+    const char *cmpStr = "/game";
+    for (int i = 0; i < strlen(cmpStr); i++) {
+      if (path[i] != cmpStr[i]) {
+        printf("Unknown route");
+        return;
+      }
+    }
+
+    // check for ending "/voice" or "/voice/"
+    if (path[strlen(path) - 1] == '/') cmpStr = "/voice/";
+    else                               cmpStr = "/voice";
+    for (int i = 0; i < strlen(cmpStr); i++) {
+      if (path[strlen(path) - 1 - i] != cmpStr[strlen(cmpStr) - 1 - i]) {
+        printf("Unknown route");
+        return;
+      }
+    }
+
+    // TODO: check if voice path has been registered
+
+
+    printf("Voice route");
+  }
 }
