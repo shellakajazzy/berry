@@ -2,7 +2,9 @@
 #include <unistd.h>
 #include <wsserver/ws.h>
 
+#include "actors/actors.h"
 #include "config.h"
+
 
 // callback declarations
 void onopen(ws_cli_conn_t client);
@@ -14,8 +16,12 @@ void onmessage(
   int type
 );
 
+
 // program entry point
 int main(void) {
+  // initialize actors
+  ActorCreate(&ConnActor, &ConnActorState, &ConnActorHandler);
+
   // start the socket and enter the main loop
   ws_socket(&(struct ws_server) {
     .host          = HOST,
@@ -30,11 +36,21 @@ int main(void) {
   return 0;
 }
 
+
 // startup/shutdown callbacks
 void onopen(ws_cli_conn_t client) {
+  ConnActorMsg msg = ConnActorAdd(client); int ret;
+  ActorSend(&ConnActor, &msg, &ret);
+  if (ret != 0)
+    printf("Could not add connection, connection already exists at %d\n", ret);
 }
 void onclose(ws_cli_conn_t client) {
+  ConnActorMsg msg = ConnActorRem(client); int ret;
+  ActorSend(&ConnActor, &msg, &ret);
+  if (ret != 0)
+    printf("Could not remove connection, connection not saved\n");
 }
+
 
 // handler upon receiving a message
 void onmessage(

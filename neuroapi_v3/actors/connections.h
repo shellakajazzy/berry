@@ -1,10 +1,13 @@
 // this actor stores the clients connected to the WebSocket server
 
+
 #include <datatype99.h>
 #include <pthread.h>
-#include <wsserver/ws.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdio.h>
+#include <wsserver/ws.h>
+
 
 // memory state type
 #define MAXCONNS 64
@@ -15,11 +18,10 @@ typedef struct {
 } ConnActorStateType;
 
 // state function
-inline void* ConnnActorState(void* stateMem) {
+void* ConnActorState(void* stateMem) {
   // initialize state memory
-  stateMem = (ConnActorStateType*)malloc(sizeof(ConnActorStateType));  
-  ConnActorStateType* state = (ConnActorStateType*)stateMem;
-  state->len = 0;
+  void** state = stateMem;
+  *state = malloc(sizeof(ConnActorStateType));
 
   // keep alive
   while (stateMem != NULL) {}
@@ -29,7 +31,7 @@ inline void* ConnnActorState(void* stateMem) {
 
 
 // helper functions
-static size_t findFromConn(ConnActorStateType* state, ws_cli_conn_t conn) {
+static int findFromConn(ConnActorStateType* state, ws_cli_conn_t conn) {
   for (size_t i = 0; i < state->len; i++) {
     if (state->conns[i] == conn) return i;
   }
@@ -41,13 +43,14 @@ static size_t findFromConn(ConnActorStateType* state, ws_cli_conn_t conn) {
 // message type sent to the handler
 datatype(
   ConnActorMsg,
-  (ConnActorAdd, ws_cli_conn_t),
-  (ConnActorRem, ws_cli_conn_t),
+  (ConnActorAdd,       ws_cli_conn_t),
+  (ConnActorRem,       ws_cli_conn_t),
+  (ConnActorFindWConn, ws_cli_conn_t),
   (ConnActorShutdown)
 );
 
 // handler function
-inline void ConnActorHandler(
+void ConnActorHandler(
   pthread_mutex_t lock,
   void* stateMem,
   void* msgVoid,
@@ -55,12 +58,12 @@ inline void ConnActorHandler(
 ) {
   ConnActorStateType* state = (ConnActorStateType*)stateMem;
   ConnActorMsg* msg = (ConnActorMsg*)msgVoid;
-  ret = NULL;
 
   pthread_mutex_lock(&lock);
   match(*msg) {
     of(ConnActorAdd, conn) {
-      size_t idx = findFromConn(state, *conn);
+      // TODO: bounds checking
+      int idx = findFromConn(state, *conn);
       if (idx <= -1) {
         state->conns[state->len] = *conn;
         state->len++;
@@ -71,7 +74,7 @@ inline void ConnActorHandler(
       }
     }
     of(ConnActorRem, conn) {
-      size_t idx = findFromConn(state, *conn);
+      int idx = findFromConn(state, *conn);
       if (idx > -1) {
         // iterate from idx to state->len - 1 because we just need to decrement
         // the values of the connections over by 1
@@ -87,9 +90,14 @@ inline void ConnActorHandler(
       }
     }
 
+    of(ConnActorFindWConn, conn) {
+      int idx = findFromConn(state, *conn);
+      *(int*)ret = idx;
+    }
+
     of(ConnActorShutdown) {
-      free(state);
       state = NULL;
+      // return early so that the lock can be destroyed
       pthread_mutex_unlock(&lock);
       pthread_mutex_destroy(&lock);
       return;
