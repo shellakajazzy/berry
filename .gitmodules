@@ -1,0 +1,3 @@
+[submodule "neuroapi_v3/wsServer"]
+	path = neuroapi_v3/wsServer
+	url = https://github.com/shellakajazzy/wsServer.git
