@@ -24,7 +24,7 @@ void* ConnActorState(void* stateMem) {
   *state = malloc(sizeof(ConnActorStateType));
 
   // keep alive
-  while (stateMem != NULL) {}
+  while (state != NULL) {}
 
   return NULL;
 }
@@ -43,9 +43,8 @@ static int findFromConn(ConnActorStateType* state, ws_cli_conn_t conn) {
 // message type sent to the handler
 datatype(
   ConnActorMsg,
-  (ConnActorAdd,       ws_cli_conn_t),
-  (ConnActorRem,       ws_cli_conn_t),
-  (ConnActorFindWConn, ws_cli_conn_t),
+  (ConnActorAdd, ws_cli_conn_t),
+  (ConnActorRem, ws_cli_conn_t),
   (ConnActorShutdown)
 );
 
@@ -90,20 +89,18 @@ void ConnActorHandler(
       }
     }
 
-    of(ConnActorFindWConn, conn) {
-      int idx = findFromConn(state, *conn);
-      *(int*)ret = idx;
-    }
-
     of(ConnActorShutdown) {
+      // cleanup state
+      free(state);
       state = NULL;
+
       // return early so that the lock can be destroyed
       pthread_mutex_unlock(&lock);
       pthread_mutex_destroy(&lock);
       return;
     }
   }
-  pthread_mutex_unlock(&lock);
 
+  pthread_mutex_unlock(&lock);
   return;
 }

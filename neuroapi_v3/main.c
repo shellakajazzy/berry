@@ -4,6 +4,7 @@
 #include <wsserver/ws.h>
 
 #include "actors/actors.h"
+#include "cmds/cmds.h"
 #include "config.h"
 
 
@@ -22,6 +23,7 @@ void onmessage(
 int main(void) {
   // initialize actors
   ActorCreate(&ConnActor, &ConnActorState, &ConnActorHandler);
+  ActorCreate(&SpeakerActor, &SpeakerActorState, &SpeakerActorHandler);
 
   // start the socket and enter the main loop
   ws_socket(&(struct ws_server) {
@@ -64,14 +66,26 @@ void onmessage(
 
   if (strlen(path) == 1 && path[0] == '/') {
     // core cmd
+    if (type != WS_FR_OP_TXT) {
+      printf("Commands must be text!");
+      return;
+    }
 
-    // TODO: check if command is valid or run it
-    printf("Core CMD");
+    // TODO: more errors and send out 404s
+    if (ProcessCmd(client, msg, size) != 0) {
+      printf("Could not process command!");
+      return;
+    }
   } else {
     // (potentially) a voice packet
 
     // TODO: send 404 back to client if not a valid voice route
     // check if it is a voice command
+    if (type != WS_FR_OP_BIN) {
+      printf("Voice packets must be binary!\n");
+      return;
+    }
+
     if (strlen(path) < 13) {
       // 13 because "/game/.+/voice" must be 13 characters or more
       printf("Unknown route");

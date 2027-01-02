@@ -1,3 +1,3 @@
 #!/usr/bin/sh
 
-gcc main.c -lws -o neuroapi_v3
+gcc main.c -lws -lcjson -o neuroapi_v3 -Wall

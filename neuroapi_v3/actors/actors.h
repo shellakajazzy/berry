@@ -1,11 +1,14 @@
 // actors are concurrent processes that contain a mutable state accessible
 // from other processes and controlled entirely through messages
+#ifndef ACTORS_H
+#define ACTORS_H
 
 
 #include <pthread.h>
 
-// include actor headers so that we only have to include this header in main
+// include actor headers so that we only have to include this header
 #include "connections.h"
+#include "speakers.h"
 
 
 typedef struct Actor {
@@ -55,3 +58,6 @@ void ActorCreate(
 
 // global actor variables
 Actor ConnActor;
+Actor SpeakerActor;
+
+#endif // ACTORS_H
